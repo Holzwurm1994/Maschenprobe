@@ -78,9 +78,11 @@ label{display:block;font-weight:800;margin:0 0 6px}
 .btn:hover{background:var(--sage);color:var(--card)}
 .btn:active{transform:scale(.95)}
 input,select{width:100%;height:52px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:800 22px Nunito,sans-serif;text-align:center;padding:0 10px}
-select{font:700 16px Nunito,sans-serif;text-align:start;padding-inline:14px}
+select{font:700 16px Nunito,sans-serif;text-align:start;padding-inline:10px}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
 .unit{font-weight:600;color:var(--mute)}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.mat label{font-size:15px}
 </style>
 <div class="grid">
 <section class="card" aria-label="Eingaben">
@@ -93,8 +95,12 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 <div class="f"><label for="mt">Gewünschte Maschen <span class="hint">auf 10 cm, laut Anleitung</span></label>
 <div class="step"><button class="btn" type="button" data-t="mt" data-d="-1" aria-label="eine Masche weniger">−</button><input id="mt" inputmode="decimal" autocomplete="off" value="17"><button class="btn" type="button" data-t="mt" data-d="1" aria-label="eine Masche mehr">+</button></div></div>
 
-<div class="f" style="margin:0"><label for="yarn">Garndicke <span class="hint">steht meist auf der Banderole</span></label>
+<div class="f"><label for="yarn">Garndicke <span class="hint">steht meist auf der Banderole</span></label>
 <select id="yarn"></select></div>
+<div class="mat">
+<div><label for="mat0">Material bei der Probe</label><select id="mat0"></select></div>
+<div><label for="mat1">Material fürs Projekt</label><select id="mat1"></select></div>
+</div>
 </section>
 
 <style>
@@ -176,10 +182,12 @@ const f=(x,d=1)=>x.toLocaleString('de-DE',{maximumFractionDigits:d});
 const num=v=>parseFloat(String(v).replace(',','.'));
 const near=x=>S.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
 const idx=x=>S.indexOf(near(x));
+const MAT=[{id:'holz',name:'Holz/Bambus',g:1},{id:'kunst',name:'Kunststoff',g:.5},{id:'metall',name:'Metall',g:0}];
+['mat0','mat1'].forEach(k=>$(k).innerHTML=MAT.map(m=>`<option value="${m.id}">${m.name}</option>`).join(''));
 $('yarn').innerHTML=Y.map(y=>`<option value="${y.id}">${y.name}${y.m?` · ${y.m[0]}–${y.m[1]} M`:''}</option>`).join('');
 
-const ids=['n0','m0','mt','yarn'];
-$('yarn').value='wor';
+const ids=['n0','m0','mt','yarn','mat0','mat1'];
+$('yarn').value='wor';$('mat0').value='metall';$('mat1').value='metall';
 try{const s=JSON.parse(localStorage.getItem('maschenrechner')||'null');if(s)ids.forEach(k=>{if(s[k]!=null)$(k).value=s[k]})}catch(e){}
 if(!$('yarn').value)$('yarn').value='wor';
 
@@ -187,13 +195,16 @@ const est=(n0,m0,N,k)=>m0*Math.pow(n0/N,k);
 const need=(n0,m0,mt,k)=>n0*Math.pow(m0/mt,1/k);
 
 function draw(){
- const n0=num($('n0').value),m0=num($('m0').value),mt=num($('mt').value),y=Y.find(v=>v.id===$('yarn').value)||Y[0];
+ const M0=MAT.find(m=>m.id===$('mat0').value)||MAT[2],M1=MAT.find(m=>m.id===$('mat1').value)||MAT[2];
+ const dg=M1.g-M0.g;
+ const n0=num($('n0').value),m0raw=num($('m0').value),m0=m0raw*(1+.025*dg),mt=num($('mt').value),y=Y.find(v=>v.id===$('yarn').value)||Y[0];
  try{localStorage.setItem('maschenrechner',JSON.stringify(Object.fromEntries(ids.map(k=>[k,$(k).value]))))}catch(e){}
  const msgs=[];
  if(!(n0>0&&m0>0&&mt>0)){$('dir').textContent='Hoppla';$('rec').textContent='–';$('range').textContent='Bitte alle Zahlen eingeben.';$('msgs').innerHTML='';$('rows').innerHTML='';return}
  const a=need(n0,m0,mt,1),b=need(n0,m0,mt,.6),mid=need(n0,m0,mt,.8);
  const lo=Math.min(a,b),hi=Math.max(a,b),r=near(mid);
  const same=Math.abs(m0-mt)<.25;
+ if(dg!==0&&m0raw>0)msgs.push(['i','Nadelmaterial',`Von ${M0.name} auf ${M1.name}: Die Maschen werden meist etwas ${dg>0?'fester':'lockerer'}. Ich rechne mit etwa ${f(m0,1)} statt ${f(m0raw,1)} Maschen. Wie stark das bei dir ist, zeigt nur eine Probe mit der neuen Nadel.`]);
  $('dir').textContent=same?'Passt schon!':(mt<m0?'Weniger Maschen, also größere Nadel:':'Mehr Maschen, also kleinere Nadel:');
  $('rec').innerHTML=(same?f(n0,2):f(r,2))+'<small> mm</small>';
  const rl=near(lo),rh=near(hi);
