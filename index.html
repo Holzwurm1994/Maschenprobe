@@ -146,14 +146,14 @@ h2{font-size:22px}
 </style>
 <section class="card photo" aria-labelledby="ph">
 <h2 id="ph">Maschen per Foto zählen</h2>
-<p class="sub">Leg ein Maßband auf deine Probe und fotografiere sie gerade von oben, bei gutem Licht. Die Probe sollte mindestens 10 cm breit sein.</p>
+<p class="sub">Leg ein Maßband auf deine Probe und fotografiere sie gerade von oben, bei gutem Licht. Die Probe sollte mindestens 10 × 10 cm groß sein, sonst wähle unten ein kleineres Messfeld.</p>
 <label class="pick">Foto aufnehmen oder auswählen<input type="file" id="file" accept="image/*"></label>
 <div id="stage" hidden>
 <p class="stepmsg" id="stepmsg"></p>
 <div class="cv" id="cvbox"><canvas id="cv"></canvas><canvas id="loupe" width="264" height="264"></canvas></div>
 <div class="opts">
 <div><label for="dist">Abstand der zwei Maßband-Punkte</label><div class="step" style="grid-template-columns:minmax(0,1fr)"><input id="dist" inputmode="decimal" value="10"></div></div>
-<div><label for="field">Messfeld</label><select id="field"><option value="10x4">10 × 4 cm</option><option value="10x6">10 × 6 cm</option><option value="8x4">8 × 4 cm (kleine Probe)</option></select></div>
+<div><label for="field">Messfeld</label><select id="field"><option value="10x10">10 × 10 cm</option><option value="10x4">10 × 4 cm</option><option value="10x6">10 × 6 cm</option><option value="8x4">8 × 4 cm (kleine Probe)</option></select></div>
 </div>
 <div class="pres" id="pres" hidden>
 <div class="big2" id="pres1"></div>
@@ -399,8 +399,8 @@ function fft2(re,im,FW,FH,inv){
  for(let x=0;x<FW;x++){for(let y=0;y<FH;y++){c[y]=re[y*FW+x];d[y]=im[y*FW+x]}fft(c,d,inv);for(let y=0;y<FH;y++){re[y*FW+x]=c[y];im[y*FW+x]=d[y]}}
 }
 // 2D-Autokorrelation, normiert auf Überlappung und auf Verschiebung 0
-function acorr(G,W,H){
- let FW=1,FH=1;while(FW<2*W)FW<<=1;while(FH<2*H)FH<<=1;
+function acorr(G,W,H,ml){
+ let FW=1,FH=1;while(FW<W+ml)FW<<=1;while(FH<H+ml)FH<<=1;
  let m=0;for(let i=0;i<W*H;i++)m+=G[i];m/=W*H;
  const re=new Float64Array(FW*FH),im=new Float64Array(FW*FH);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)re[y*FW+x]=G[y*W+x]-m;
@@ -423,7 +423,7 @@ function lattice(A,AF,horiz,lo,hi,frac){
 }
 function analyze(){
  const g=geom();if(!g){res=null;$('pres').hidden=true;$('stepmsg').textContent='Die zwei Maßband-Punkte liegen zu nah beieinander.';return}
- const pxR=48,W=Math.round(g.w*pxR),H=Math.round(g.h*pxR),k=pxR/g.pxcm;
+ const pxR=40,W=Math.round(g.w*pxR),H=Math.round(g.h*pxR),k=pxR/g.pxcm;
  const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');
  x.translate(W/2,H/2);x.scale(k,k);x.rotate(-g.ang);x.translate(-g.c.x,-g.c.y);x.drawImage(img,0,0);
  const D=x.getImageData(0,0,W,H).data,G=new Float64Array(W*H);
@@ -437,9 +437,10 @@ function analyze(){
  // so wird eine halbe Masche nicht mit einer ganzen verwechselt
  const F=new Float64Array(W*H);
  for(let y=1;y<H-1;y++)for(let xx=1;xx<W-1;xx++){const i=y*W+xx;F[i]=(Hp[i+1]-Hp[i-1])*(Hp[i+W]-Hp[i-W])}
- const AI=acorr(Hp,W,H),AF=acorr(F,W,H);
- const ph=lattice(AI,AF,true,Math.floor(pxR*10/45),Math.min(W/3|0,Math.ceil(pxR*10/6)),.8);
- const pv=lattice(AI,null,false,Math.floor(pxR*10/65),Math.min(H/2|0,Math.ceil(pxR*10/8)),.6);
+ const hH=Math.min(W/3|0,Math.ceil(pxR*10/6)),hV=Math.min(H/2|0,Math.ceil(pxR*10/8)),ml=Math.max(hH,hV)+3;
+ const AI=acorr(Hp,W,H,ml),AF=acorr(F,W,H,ml);
+ const ph=lattice(AI,AF,true,Math.floor(pxR*10/45),hH,.8);
+ const pv=lattice(AI,null,false,Math.floor(pxR*10/65),hV,.6);
  $('pres').hidden=false;
  if(!ph||m/(W*H)<1){res=null;$('pres1').textContent='Keine Maschen erkannt';$('pres2').textContent='Versuch ein schärferes Foto, näher dran und mit mehr Licht, und setze den grünen Punkt mitten auf die Maschen.';$('adj').hidden=true;$('take').hidden=true;$('psave').hidden=true;return}
  res={sts:10*pxR/ph.p,rows:pv?10*pxR/pv.p:null,q:ph.q};showRes();
