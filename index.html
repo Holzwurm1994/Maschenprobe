@@ -122,41 +122,100 @@ h2{font-size:22px}
 .leg span.t::before{width:3px;height:14px;vertical-align:-2px;background:var(--ink)}
 </style>
 <style>
-.photo{margin-top:16px}
-.photo .sub{margin:4px 0 14px;color:var(--mute);font-size:15px}
-.pick{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;background:var(--green);color:light-dark(#fbfcf8,#14201a);font-weight:800;cursor:pointer;padding:0 16px}
+.photo,.hist{margin-top:16px}
+.sub{margin:4px 0 14px;color:var(--mute);font-size:15px}
+.pick{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;background:var(--green);color:light-dark(#fbfcf8,#14201a);font-weight:800;cursor:pointer;padding:0 16px;text-align:center}
 .pick input{position:absolute;width:1px;height:1px;opacity:0}
 .pick:focus-within{outline:3px solid var(--sage);outline-offset:2px}
-.stepmsg{font-weight:800;margin:14px 0 8px}
-.cv{border-radius:14px;overflow:hidden;background:var(--bg);touch-action:manipulation}
-.cv canvas{display:block;width:100%;height:auto;cursor:crosshair}
-.row2{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;font-size:15px}
-.row2 input{width:80px;height:44px;font-size:18px}
+.pick.alt{background:var(--soft);color:var(--green)}
+.stepmsg{font-weight:800;margin:14px 0 8px;min-height:3.1em}
+.cv{position:relative;border-radius:14px;overflow:hidden;background:var(--bg)}
+.cv canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
+#loupe{position:absolute;width:132px;height:132px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;display:none;background:#000}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.opts label{font-size:14px}
+.opts input,.opts select{height:46px;font-size:17px}
 .pres{margin-top:14px;background:var(--soft);border-radius:16px;padding:14px 16px}
-.pres .big2{font-weight:900;font-size:28px;line-height:1.1;color:var(--green)}
+.big2{font-weight:900;font-size:28px;line-height:1.1;color:var(--green)}
 .pres p{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.acts button{min-height:44px;border:0;border-radius:12px;padding:0 14px;font:800 15px Nunito,sans-serif;cursor:pointer;background:var(--card);color:var(--ink)}
-.acts button.go{background:var(--green);color:light-dark(#fbfcf8,#14201a)}
-.adj{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mute)}
+.acts button,.mini{min-height:44px;border:0;border-radius:12px;padding:0 14px;font:800 15px Nunito,sans-serif;cursor:pointer;background:var(--card);color:var(--ink)}
+.acts button.go,.mini.go{background:var(--green);color:light-dark(#fbfcf8,#14201a)}
+.adj{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--mute)}
 .adj button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--green);font:800 22px Nunito,sans-serif;cursor:pointer}
 </style>
 <section class="card photo" aria-labelledby="ph">
 <h2 id="ph">Maschen per Foto zählen</h2>
-<p class="sub">Leg ein Maßband oder Lineal auf deine Probe und fotografiere sie gerade von oben, bei gutem Licht und möglichst nah.</p>
+<p class="sub">Leg ein Maßband auf deine Probe und fotografiere sie gerade von oben, bei gutem Licht. Die Probe sollte mindestens 10 cm breit sein.</p>
 <label class="pick">Foto aufnehmen oder auswählen<input type="file" id="file" accept="image/*"></label>
 <div id="stage" hidden>
 <p class="stepmsg" id="stepmsg"></p>
-<div class="cv"><canvas id="cv"></canvas></div>
-<div class="row2"><label for="dist">Abstand deiner zwei Punkte am Maßband:</label><input id="dist" inputmode="decimal" value="10"> cm</div>
+<div class="cv" id="cvbox"><canvas id="cv"></canvas><canvas id="loupe" width="264" height="264"></canvas></div>
+<div class="opts">
+<div><label for="dist">Abstand der zwei Maßband-Punkte</label><div class="step" style="grid-template-columns:minmax(0,1fr)"><input id="dist" inputmode="decimal" value="10"></div></div>
+<div><label for="field">Messfeld</label><select id="field"><option value="10x4">10 × 4 cm</option><option value="10x6">10 × 6 cm</option><option value="8x4">8 × 4 cm (kleine Probe)</option></select></div>
+</div>
 <div class="pres" id="pres" hidden>
 <div class="big2" id="pres1"></div>
 <p id="pres2"></p>
-<div class="adj"><button type="button" id="pminus" aria-label="weniger Maschen">−</button><span>Passen die Linien nicht zu den Maschen? Korrigiere hier, bis eine Linie pro Masche liegt.</span><button type="button" id="pplus" aria-label="mehr Maschen">+</button></div>
-<div class="acts"><button type="button" class="go" id="take">In den Rechner übernehmen</button><button type="button" id="again">Neu antippen</button></div>
+<div class="adj" id="adj"><button type="button" id="pminus" aria-label="eine Masche weniger">−</button><span>Liegt nicht genau eine Linie pro Masche im Kasten? Hier korrigieren.</span><button type="button" id="pplus" aria-label="eine Masche mehr">+</button></div>
+<div class="acts"><button type="button" class="go" id="take">In den Rechner übernehmen</button><button type="button" id="psave">Als Probe speichern</button><button type="button" id="again">Punkte neu setzen</button></div>
 </div>
 </div>
 </section>
+
+<style>
+.hbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.hbar select{flex:1 1 180px;height:46px;font-size:16px}
+.form{background:var(--soft);border-radius:16px;padding:14px;margin-bottom:14px}
+.form .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.form label{font-size:14px;margin-top:10px}
+.form input,.form textarea{height:46px;font:700 16px Nunito,sans-serif;text-align:start;padding:0 12px}
+.form textarea{height:70px;padding:10px 12px;width:100%;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);resize:vertical}
+.form .thumb{margin-top:10px;max-width:160px;border-radius:12px;display:block}
+.proj{margin:18px 0 8px;font-weight:900;font-size:18px;color:var(--green);display:flex;justify-content:space-between;gap:10px}
+.proj span{font-size:14px;color:var(--mute);font-weight:700}
+.entry{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;background:var(--card)}
+.entry img,.entry .ph{width:84px;height:84px;border-radius:12px;object-fit:cover;background:var(--soft);cursor:zoom-in}
+.entry .ph{display:grid;place-items:center;color:var(--mute);font-size:12px;cursor:default;text-align:center}
+.entry b{font-size:20px;color:var(--green);display:block;line-height:1.2}
+.entry .meta{font-size:14px;color:var(--mute)}
+.entry .note{font-size:14px;margin-top:4px}
+.entry .acts{margin-top:8px}
+.entry .acts button{min-height:40px;font-size:14px;background:var(--soft)}
+.entry .acts button.warn{background:light-dark(#f7e1d3,#4a2b1b);color:var(--warn)}
+.empty{color:var(--mute);font-size:15px;margin:4px 0}
+.hist>.acts button{background:var(--soft);color:var(--green)}
+.big-ph{position:fixed;inset:0;background:rgba(10,16,12,.88);display:none;place-items:center;z-index:9;padding:16px}
+.big-ph img{max-width:100%;max-height:100%;border-radius:12px}
+.big-ph.on{display:grid}
+.note2{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+<section class="card hist" aria-labelledby="hh">
+<h2 id="hh">Meine Maschenproben</h2>
+<p class="sub">Speichere jede Probe mit Foto, Nadel, Garn und Ergebnis, sortiert nach Projekt.</p>
+<div class="hbar">
+<select id="pfilter" aria-label="Projekt anzeigen"></select>
+<button type="button" class="mini go" id="newsave">Aktuelle Probe speichern</button>
+</div>
+<form class="form" id="form" hidden>
+<div class="two">
+<div><label for="fproj">Projekt</label><input id="fproj" list="projlist" placeholder="z. B. Cloud Sweater" autocomplete="off"><datalist id="projlist"></datalist></div>
+<div><label for="fyarn">Garn</label><input id="fyarn" placeholder="Name, Farbe" autocomplete="off"></div>
+<div><label for="fneedle">Nadel (mm)</label><input id="fneedle" inputmode="decimal"></div>
+<div><label for="fmat">Nadelmaterial</label><input id="fmat" autocomplete="off"></div>
+<div><label for="fsts">Maschen auf 10 cm</label><input id="fsts" inputmode="decimal"></div>
+<div><label for="frows">Reihen auf 10 cm</label><input id="frows" inputmode="decimal" placeholder="optional"></div>
+</div>
+<label for="fnote">Notiz</label><textarea id="fnote" placeholder="z. B. gewaschen, glatt rechts, etwas zu fest"></textarea>
+<img class="thumb" id="fthumb" alt="Foto der Maschenprobe" hidden>
+<div class="acts"><button type="submit" class="go">Speichern</button><button type="button" id="fcancel">Abbrechen</button></div>
+</form>
+<div id="hlist"></div>
+<div class="acts" style="margin-top:14px"><button type="button" id="exp">Sicherung herunterladen</button><label class="pick alt" style="min-height:44px;font-size:15px">Sicherung laden<input type="file" id="imp" accept="application/json,.json"></label></div>
+<p class="note2" id="hnote">Deine Proben bleiben nur auf diesem Gerät gespeichert. Lade ab und zu eine Sicherung herunter, damit nichts verloren geht.</p>
+</section>
+<div class="big-ph" id="bigph" role="dialog" aria-label="Foto groß"><img id="bigimg" alt="Foto der Maschenprobe"></div>
 
 <section class="card sizes">
 <h2>Nadeln zum Ausprobieren</h2>
@@ -273,81 +332,205 @@ document.querySelectorAll('.step button').forEach(btn=>btn.addEventListener('cli
  draw();
 }));
 // ---------- Foto-Zählung ----------
-const cv=$('cv'),cx=cv.getContext('2d');let img=null,taps=[],res=null;
-const msgs1=['1. Tippe auf die 0 am Maßband.','2. Tippe auf die 10 am Maßband (oder einen anderen Strich, dann unten den Abstand anpassen).','3. Tippe mitten auf die Maschen, neben dem Maßband.'];
+const cv=$('cv'),cx=cv.getContext('2d'),lp=$('loupe'),lx=lp.getContext('2d');
+let img=null,pts=[],res=null,drag=-1,photoThumb=null;
+const steps=['1. Tippe auf die 0 am Maßband.','2. Tippe auf die 10 am Maßband (anderer Strich: Abstand unten anpassen).','3. Tippe mitten auf die Maschen, neben das Maßband.'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('file').addEventListener('change',e=>{
  const fl=e.target.files&&e.target.files[0];if(!fl)return;
- const url=URL.createObjectURL(fl);const im=new Image();
- im.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(im.width,im.height));
+ const url=URL.createObjectURL(fl),im=new Image();
+ im.onload=()=>{const M=2000,s=Math.min(1,M/Math.max(im.width,im.height));
   const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  img=c;cv.width=c.width;cv.height=c.height;taps=[];res=null;$('stage').hidden=false;$('pres').hidden=true;paint();URL.revokeObjectURL(url)};
+  img=c;cv.width=c.width;cv.height=c.height;pts=[];res=null;photoThumb=null;$('stage').hidden=false;$('pres').hidden=true;paint();URL.revokeObjectURL(url);e.target.value=''};
  im.onerror=()=>{$('stage').hidden=false;$('stepmsg').textContent='Das Foto ließ sich nicht öffnen. Versuch es mit einem JPG oder PNG.'};
  im.src=url;
 });
+const pos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height,sx:e.clientX-r.left,sy:e.clientY-r.top,sc:cv.width/r.width}};
 cv.addEventListener('pointerdown',e=>{
- if(!img||taps.length>=3)return;
- const r=cv.getBoundingClientRect();taps.push({x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height});
- if(taps.length===3)analyze();paint();
+ if(!img)return;const p=pos(e);
+ let hit=-1,best=1e9;pts.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y)/p.sc;if(d<34&&d<best){best=d;hit=i}});
+ if(hit<0){if(pts.length>=3)return;pts.push({x:p.x,y:p.y});hit=pts.length-1}
+ drag=hit;cv.setPointerCapture(e.pointerId);loupe(p);paint();e.preventDefault();
 });
-$('again').addEventListener('click',()=>{taps=[];res=null;$('pres').hidden=true;paint()});
-$('dist').addEventListener('input',()=>{if(taps.length===3){analyze();paint()}});
+cv.addEventListener('pointermove',e=>{if(drag<0)return;const p=pos(e);pts[drag].x=Math.max(0,Math.min(cv.width,p.x));pts[drag].y=Math.max(0,Math.min(cv.height,p.y));loupe(p);paint()});
+const end=()=>{if(drag<0)return;drag=-1;lp.style.display='none';if(pts.length===3)analyze();paint()};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function loupe(p){
+ // Lupe: zeigt den Bereich unter dem Finger vergrößert, oberhalb des Fingers
+ const z=3.2,R=132,src=R/z*p.sc;lp.style.display='block';
+ let l=p.sx-R/2,t=p.sy-R-40;if(t<0)t=p.sy+40;lp.style.left=l+'px';lp.style.top=t+'px';
+ lx.setTransform(1,0,0,1,0,0);lx.fillStyle='#000';lx.fillRect(0,0,264,264);
+ const q=pts[drag]||p;lx.drawImage(img,q.x-src/2,q.y-src/2,src,src,0,0,264,264);
+ lx.strokeStyle='#fff';lx.lineWidth=2;lx.beginPath();lx.moveTo(132,112);lx.lineTo(132,152);lx.moveTo(112,132);lx.lineTo(152,132);lx.stroke();
+ lx.strokeStyle='#e07b35';lx.lineWidth=1;lx.stroke();
+}
+$('again').addEventListener('click',()=>{pts=[];res=null;$('pres').hidden=true;paint()});
+['dist','field'].forEach(k=>$(k).addEventListener('input',()=>{if(pts.length===3){analyze();paint()}}));
+function geom(){
+ const [a,b,c]=pts,cm=num($('dist').value);if(!(cm>0))return null;
+ const span=Math.hypot(b.x-a.x,b.y-a.y);if(span<30)return null;
+ const [w,h]=$('field').value.split('x').map(Number);
+ return {c,ang:Math.atan2(b.y-a.y,b.x-a.x),pxcm:span/cm,w,h};
+}
 function paint(){
  if(!img)return;cx.setTransform(1,0,0,1,0,0);cx.drawImage(img,0,0);
- const u=cv.width/600;$('stepmsg').textContent=taps.length<3?msgs1[taps.length]:'Fertig gezählt. Prüfe die Linien im Kasten.';
- taps.forEach((t,i)=>{cx.beginPath();cx.arc(t.x,t.y,9*u,0,7);cx.fillStyle=i<2?'#e07b35':'#3e6a51';cx.fill();cx.lineWidth=3*u;cx.strokeStyle='#fff';cx.stroke()});
- if(taps.length>=2){cx.beginPath();cx.moveTo(taps[0].x,taps[0].y);cx.lineTo(taps[1].x,taps[1].y);cx.strokeStyle='#e07b35';cx.lineWidth=3*u;cx.stroke()}
- if(res){const {c,ang,side,pW,pH}=res;cx.save();cx.translate(c.x,c.y);cx.rotate(ang);
-  cx.lineWidth=3*u;cx.strokeStyle='#fff';cx.strokeRect(-side/2,-side/2,side,side);
-  cx.lineWidth=2*u;cx.strokeStyle='rgba(224,123,53,.95)';
-  for(let x=-side/2+pW/2;x<side/2;x+=pW){cx.beginPath();cx.moveTo(x,-side/2);cx.lineTo(x,side/2);cx.stroke()}
-  cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=1.5*u;
-  for(let y=-side/2+pH/2;y<side/2;y+=pH){cx.beginPath();cx.moveTo(-side/2,y);cx.lineTo(side/2,y);cx.stroke()}
+ const u=cv.width/600;$('stepmsg').textContent=pts.length<3?steps[pts.length]:'Gezählt. Du kannst alle Punkte noch verschieben.';
+ const g=pts.length===3&&geom();
+ if(g){cx.save();cx.translate(g.c.x,g.c.y);cx.rotate(g.ang);const W=g.w*g.pxcm,H=g.h*g.pxcm;
+  cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(-W/2,-H/2,W,H);cx.lineWidth=3*u;cx.strokeStyle='#fff';cx.strokeRect(-W/2,-H/2,W,H);
+  if(res){const pW=g.pxcm*10/res.sts;cx.lineWidth=1.6*u;cx.strokeStyle='rgba(240,140,70,.95)';
+   for(let x=-W/2+pW/2;x<W/2;x+=pW){cx.beginPath();cx.moveTo(x,-H/2);cx.lineTo(x,H/2);cx.stroke()}
+   if(res.rows){const pH=g.pxcm*10/res.rows;cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=1.2*u;for(let y=-H/2+pH/2;y<H/2;y+=pH){cx.beginPath();cx.moveTo(-W/2,y);cx.lineTo(W/2,y);cx.stroke()}}}
   cx.restore()}
+ if(pts.length>=2){cx.beginPath();cx.moveTo(pts[0].x,pts[0].y);cx.lineTo(pts[1].x,pts[1].y);cx.strokeStyle='#e07b35';cx.lineWidth=3*u;cx.stroke()}
+ pts.forEach((t,i)=>{cx.beginPath();cx.arc(t.x,t.y,11*u,0,7);cx.fillStyle=i<2?'#e07b35':'#3e6a51';cx.fill();cx.lineWidth=3*u;cx.strokeStyle='#fff';cx.stroke();
+  cx.fillStyle='#fff';cx.font=`800 ${12*u}px Nunito,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(i===0?'0':i===1?num($('dist').value)||'':'',t.x,t.y)});
 }
-function period(G,N,horiz,lo,hi,half){
- const sc=new Float64Array(hi+2);let e=0;for(let i=0;i<N*N;i++)e+=G[i]*G[i];
- for(let L=Math.max(2,lo-1);L<=hi+1;L++){let s=0;
-  if(horiz){for(let y=0;y<N;y++){const o=y*N;for(let x=0;x<N-L;x++)s+=G[o+x]*G[o+x+L]}}
-  else{for(let y=0;y<N-L;y++){const o=y*N,o2=(y+L)*N;for(let x=0;x<N;x++)s+=G[o+x]*G[o2+x]}}
-  sc[L]=s/((N-L)*N)/(e/(N*N))}
- let best=-1,bv=-9;for(let L=lo;L<=hi;L++){if(sc[L]>sc[L-1]&&sc[L]>=sc[L+1]&&sc[L]>bv){bv=sc[L];best=L}}
- if(best<0)return null;
- if(half){const h=Math.round(best/2);let hb=-1,hv=-9;for(let L=Math.max(lo,h-2);L<=h+2;L++){if(sc[L]>sc[L-1]&&sc[L]>=sc[L+1]&&sc[L]>hv){hv=sc[L];hb=L}}if(hb>0&&hv>=.5*bv){best=hb;bv=hv}}
- const a=sc[best-1],b=sc[best],c=sc[best+1],d=a-2*b+c;const off=d?0.5*(a-c)/d:0;
- return {p:best+Math.max(-.5,Math.min(.5,off)),q:bv};
+function fft(re,im,inv){
+ const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let len=2;len<=n;len<<=1){const a=(inv?2:-2)*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+  for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const u=i+k,v=u+len/2,xr=re[v]*cr-im[v]*ci,xi=re[v]*ci+im[v]*cr;
+   re[v]=re[u]-xr;im[v]=im[u]-xi;re[u]+=xr;im[u]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
+}
+function fft2(re,im,FW,FH,inv){
+ const r=new Float64Array(FW),i=new Float64Array(FW);
+ for(let y=0;y<FH;y++){const o=y*FW;for(let x=0;x<FW;x++){r[x]=re[o+x];i[x]=im[o+x]}fft(r,i,inv);for(let x=0;x<FW;x++){re[o+x]=r[x];im[o+x]=i[x]}}
+ const c=new Float64Array(FH),d=new Float64Array(FH);
+ for(let x=0;x<FW;x++){for(let y=0;y<FH;y++){c[y]=re[y*FW+x];d[y]=im[y*FW+x]}fft(c,d,inv);for(let y=0;y<FH;y++){re[y*FW+x]=c[y];im[y*FW+x]=d[y]}}
+}
+// 2D-Autokorrelation, normiert auf Überlappung und auf Verschiebung 0
+function acorr(G,W,H){
+ let FW=1,FH=1;while(FW<2*W)FW<<=1;while(FH<2*H)FH<<=1;
+ let m=0;for(let i=0;i<W*H;i++)m+=G[i];m/=W*H;
+ const re=new Float64Array(FW*FH),im=new Float64Array(FW*FH);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)re[y*FW+x]=G[y*W+x]-m;
+ fft2(re,im,FW,FH,false);for(let i=0;i<re.length;i++){re[i]=re[i]*re[i]+im[i]*im[i];im[i]=0}fft2(re,im,FW,FH,true);
+ const z=re[0]/(W*H);
+ return {get:(dx,dy)=>{const ax=Math.abs(dx),ay=Math.abs(dy);if(ax>=W||ay>=H)return 0;return re[((dy%FH+FH)%FH)*FW+((dx%FW+FW)%FW)]/((W-ax)*(H-ay))/z}};
+}
+// Gitter-Abstand entlang einer Richtung: kürzester starker Gipfel im Sektor ±25°
+function lattice(A,AF,horiz,lo,hi,frac){
+ const T=Math.tan(25*Math.PI/180),g=(B,a,b)=>horiz?B.get(a,b):B.get(b,a),pk=[];
+ const val=(a,b)=>g(A,a,b)+(AF?g(AF,a,b):0);
+ for(let a=lo;a<=hi;a++){const m=Math.ceil(a*T);for(let b=-m;b<=m;b++){const v=val(a,b);if(v<=0||(AF&&g(AF,a,b)<=0))continue;
+  let ok=true;for(let i=-1;i<=1&&ok;i++)for(let j=-1;j<=1;j++){if((i||j)&&val(a+i,b+j)>v){ok=false;break}}
+  if(ok)pk.push({r:Math.hypot(a,b),v,a,b})}}
+ if(!pk.length)return null;const bv=Math.max(...pk.map(p=>p.v));
+ const good=pk.filter(p=>p.v>=frac*bv).sort((p,q)=>p.r-q.r),p1=good[0];
+ if(Math.abs(Math.atan2(p1.b,p1.a))<6*Math.PI/180)return {p:p1.r,q:p1.v/2};
+ const o=good.find(p=>Math.sign(p.b)===-Math.sign(p1.b)&&p.r>=.7*p1.r&&p.r<=1.4*p1.r);
+ return {p:o?(p1.a+o.a)/2:p1.r,q:p1.v/2};
 }
 function analyze(){
- const [a,b,c]=taps,cm=num($('dist').value);if(!(cm>0))return;
- const span=Math.hypot(b.x-a.x,b.y-a.y);if(span<20){$('stepmsg').textContent='Die zwei Punkte liegen zu nah beieinander. Tippe auf „Neu antippen“.';return}
- const pxcm=span/cm,ang=Math.atan2(b.y-a.y,b.x-a.x),sideCm=5,side=sideCm*pxcm;
- const N=320,k=N/side,o=document.createElement('canvas');o.width=o.height=N;const g=o.getContext('2d');
- g.translate(N/2,N/2);g.scale(k,k);g.rotate(-ang);g.translate(-c.x,-c.y);g.drawImage(img,0,0);
- const D=g.getImageData(0,0,N,N).data,G=new Float64Array(N*N);
- for(let i=0;i<N*N;i++)G[i]=.3*D[i*4]+.59*D[i*4+1]+.11*D[i*4+2];
- // Hochpass: Box-Unschärfe abziehen
- const r=Math.round(N/22),I=new Float64Array((N+1)*(N+1));
- for(let y=0;y<N;y++){let s=0;for(let x=0;x<N;x++){s+=G[y*N+x];I[(y+1)*(N+1)+x+1]=I[y*(N+1)+x+1]+s}}
- const H=new Float64Array(N*N);let m=0;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){const x0=Math.max(0,x-r),x1=Math.min(N,x+r+1),y0=Math.max(0,y-r),y1=Math.min(N,y+r+1);
-  const s=I[y1*(N+1)+x1]-I[y0*(N+1)+x1]-I[y1*(N+1)+x0]+I[y0*(N+1)+x0];H[y*N+x]=G[y*N+x]-s/((x1-x0)*(y1-y0));m+=Math.abs(H[y*N+x])}
- const pxR=N/sideCm; // Pixel pro cm im Ausschnitt
- const ph=period(H,N,true,Math.floor(pxR*10/45),Math.min(N/2,Math.ceil(pxR*10/6)));
- const pv=period(H,N,false,Math.floor(pxR*10/65),Math.min(N/2,Math.ceil(pxR*10/8)),true);
- if(!ph||m/(N*N)<1){res=null;$('pres').hidden=false;$('pres1').textContent='Keine Maschen erkannt';$('pres2').textContent='Versuch ein schärferes Foto, näher dran und mit mehr Licht, oder tippe genau auf die Maschen.';$('pminus').parentNode.hidden=true;$('take').hidden=true;return}
- const sts=10*pxR/ph.p,rows=pv?10*pxR/pv.p:null;
- res={c,ang,side,pxcm,sts,rows,pW:ph.p/k,pH:pv?pv.p/k:side*2,q:ph.q};
- showRes();
+ const g=geom();if(!g){res=null;$('pres').hidden=true;$('stepmsg').textContent='Die zwei Maßband-Punkte liegen zu nah beieinander.';return}
+ const pxR=48,W=Math.round(g.w*pxR),H=Math.round(g.h*pxR),k=pxR/g.pxcm;
+ const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');
+ x.translate(W/2,H/2);x.scale(k,k);x.rotate(-g.ang);x.translate(-g.c.x,-g.c.y);x.drawImage(img,0,0);
+ const D=x.getImageData(0,0,W,H).data,G=new Float64Array(W*H);
+ for(let i=0;i<W*H;i++)G[i]=.3*D[i*4]+.59*D[i*4+1]+.11*D[i*4+2];
+ const r=Math.round(pxR*.3),I=new Float64Array((W+1)*(H+1));
+ for(let y=0;y<H;y++){let s=0;for(let xx=0;xx<W;xx++){s+=G[y*W+xx];I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+s}}
+ const Hp=new Float64Array(W*H);let m=0;
+ for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const x0=Math.max(0,xx-r),x1=Math.min(W,xx+r+1),y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);
+  const s=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];Hp[y*W+xx]=G[y*W+xx]-s/((x1-x0)*(y1-y0));m+=Math.abs(Hp[y*W+xx])}
+ // Maschenbreite: Neigung der V-Schenkel (Gx*Gy) wechselt zwischen linkem und rechtem Schenkel,
+ // so wird eine halbe Masche nicht mit einer ganzen verwechselt
+ const F=new Float64Array(W*H);
+ for(let y=1;y<H-1;y++)for(let xx=1;xx<W-1;xx++){const i=y*W+xx;F[i]=(Hp[i+1]-Hp[i-1])*(Hp[i+W]-Hp[i-W])}
+ const AI=acorr(Hp,W,H),AF=acorr(F,W,H);
+ const ph=lattice(AI,AF,true,Math.floor(pxR*10/45),Math.min(W/3|0,Math.ceil(pxR*10/6)),.8);
+ const pv=lattice(AI,null,false,Math.floor(pxR*10/65),Math.min(H/2|0,Math.ceil(pxR*10/8)),.6);
+ $('pres').hidden=false;
+ if(!ph||m/(W*H)<1){res=null;$('pres1').textContent='Keine Maschen erkannt';$('pres2').textContent='Versuch ein schärferes Foto, näher dran und mit mehr Licht, und setze den grünen Punkt mitten auf die Maschen.';$('adj').hidden=true;$('take').hidden=true;$('psave').hidden=true;return}
+ res={sts:10*pxR/ph.p,rows:pv?10*pxR/pv.p:null,q:ph.q};showRes();
 }
 function showRes(){
- $('pres').hidden=false;$('pminus').parentNode.hidden=false;$('take').hidden=false;
- res.pW=res.pxcm*10/res.sts;
+ $('adj').hidden=false;$('take').hidden=false;$('psave').hidden=false;
  $('pres1').textContent=`Etwa ${f(res.sts,1)} Maschen${res.rows?` und ${f(res.rows,0)} Reihen`:''} auf 10 cm`;
- $('pres2').textContent=(res.q<.15?'Unsicher: Das Muster war schwer zu erkennen. ':'')+'Die orangen Linien zeigen den Abstand einer Masche. Liegen sie im Kasten ungefähr eine pro Maschenreihe nebeneinander, stimmt die Zählung.';
+ $('pres2').textContent=(res.q<.15?'Unsicher: Das Muster war schwer zu erkennen. ':'')+`Im Kasten sind 10 cm breit ${f(res.sts,1)} orange Linien, eine pro Masche. Zähl kurz nach, ob das zu deinen Maschen passt.`;
  paint();
 }
 $('pminus').addEventListener('click',()=>{if(res){res.sts=Math.max(4,Math.round((res.sts-.5)*2)/2);showRes()}});
 $('pplus').addEventListener('click',()=>{if(res){res.sts=Math.round((res.sts+.5)*2)/2;showRes()}});
 $('take').addEventListener('click',()=>{if(!res)return;$('m0').value=f(Math.round(res.sts*2)/2,1);draw();document.querySelector('.res').scrollIntoView({behavior:'smooth',block:'center'})});
+function makeThumb(){
+ if(!img)return null;const M=900,s=Math.min(1,M/Math.max(cv.width,cv.height));const c=document.createElement('canvas');
+ c.width=Math.round(cv.width*s);c.height=Math.round(cv.height*s);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);
+ try{return c.toDataURL('image/jpeg',.78)}catch(e){return null}
+}
+$('psave').addEventListener('click',()=>{if(!res)return;openForm({sts:Math.round(res.sts*2)/2,rows:res.rows?Math.round(res.rows):'',photo:makeThumb()})});
+
+// ---------- Meine Maschenproben ----------
+let DB=null,items=[],mem=false;
+function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('maschenprobe',1);r.onupgradeneeded=()=>r.result.createObjectStore('proben',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+const tx=(mode,fn)=>new Promise((ok,no)=>{const t=DB.transaction('proben',mode);const st=t.objectStore('proben');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)});
+async function loadAll(){if(DB){items=await tx('readonly',s=>s.getAll())||[]}items.sort((a,b)=>b.date-a.date);renderList()}
+async function put(it){if(DB)await tx('readwrite',s=>s.put(it));else{items=items.filter(v=>v.id!==it.id);items.push(it)}await loadAll()}
+async function del(id){if(DB)await tx('readwrite',s=>s.delete(id));else items=items.filter(v=>v.id!==id);await loadAll()}
+idb().then(d=>{DB=d;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return loadAll()}).catch(()=>{mem=true;$('hnote').textContent='Hier kann der Browser nichts dauerhaft speichern. Die Proben gehen beim Schließen verloren. In der installierten App funktioniert das Speichern.';renderList()});
+const matName=id=>(MAT.find(m=>m.id===id)||{}).name||'';
+function openForm(pre={}){
+ const fm=$('form');fm.hidden=false;
+ const projs=[...new Set(items.map(v=>v.project).filter(Boolean))];
+ $('projlist').innerHTML=projs.map(p=>`<option value="${esc(p)}">`).join('');
+ const pf=$('pfilter').value;$('fproj').value=pre.project??(pf&&pf!=='*'?pf:(projs[0]||''));
+ $('fyarn').value=pre.yarnName??'';$('fneedle').value=pre.needle??$('n0').value;$('fmat').value=pre.mat??matName($('mat0').value);
+ $('fsts').value=pre.sts!=null?f(pre.sts,1):$('m0').value;$('frows').value=pre.rows!=null&&pre.rows!==''?f(pre.rows,0):'';$('fnote').value=pre.note??'';
+ const th=$('fthumb');fm.dataset.photo=pre.photo||'';if(pre.photo){th.src=pre.photo;th.hidden=false}else th.hidden=true;
+ fm.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('fproj').focus(),300);
+}
+$('newsave').addEventListener('click',()=>openForm({photo:res?makeThumb():null,rows:res&&res.rows?Math.round(res.rows):''}));
+$('fcancel').addEventListener('click',()=>{$('form').hidden=true});
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();const fm=$('form');
+ const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:Date.now(),
+  project:$('fproj').value.trim()||'Ohne Projekt',yarnName:$('fyarn').value.trim(),needle:$('fneedle').value.trim(),mat:$('fmat').value.trim(),
+  sts:num($('fsts').value),rows:num($('frows').value),note:$('fnote').value.trim(),
+  yarn:$('yarn').value,fib:$('fib').value,mat0:$('mat0').value,photo:fm.dataset.photo||null};
+ try{await put(it);fm.hidden=true;$('pfilter').value=it.project;renderList()}catch(err){alertMsg('Speichern hat nicht geklappt: '+(err&&err.message||'unbekannter Fehler'))}
+});
+function alertMsg(t){$('hnote').textContent=t}
+function renderList(){
+ const projs=[...new Set(items.map(v=>v.project))].sort((a,b)=>a.localeCompare(b,'de'));
+ const cur=$('pfilter').value||'*';
+ $('pfilter').innerHTML=`<option value="*">Alle Projekte (${items.length})</option>`+projs.map(p=>`<option value="${esc(p)}">${esc(p)} (${items.filter(v=>v.project===p).length})</option>`).join('');
+ $('pfilter').value=projs.includes(cur)?cur:'*';
+ const sel=$('pfilter').value,show=sel==='*'?projs:[sel];
+ if(!items.length){$('hlist').innerHTML='<p class="empty">Noch keine Proben gespeichert. Tippe auf „Aktuelle Probe speichern“ oder speichere direkt nach dem Foto-Zählen.</p>';return}
+ const yn=id=>(Y.find(v=>v.id===id)||{}).name,fn=id=>(FIB.find(v=>v.id===id)||{}).name;
+ $('hlist').innerHTML=show.map(p=>{const L=items.filter(v=>v.project===p);
+  return `<div class="proj">${esc(p)}<span>${L.length} ${L.length===1?'Probe':'Proben'}</span></div>`+L.map(v=>{
+   const d=new Date(v.date).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
+   const garn=[v.yarnName,v.fib&&v.fib!=='?'?fn(v.fib):'',v.yarn&&v.yarn!=='?'?yn(v.yarn):''].filter(Boolean).map(esc).join(' · ');
+   return `<div class="entry">${v.photo?`<img src="${esc(v.photo)}" alt="Foto der Probe" data-big="${esc(v.id)}">`:'<div class="ph">kein Foto</div>'}<div>
+<b>${isNaN(v.sts)?'–':f(v.sts,1)} M${!isNaN(v.rows)&&v.rows?` · ${f(v.rows,0)} R`:''} <span class="meta">auf 10 cm</span></b>
+<div class="meta">${esc(v.needle)} mm${v.mat?' '+esc(v.mat):''} · ${d}</div>
+${garn?`<div class="meta">${garn}</div>`:''}${v.note?`<div class="note">${esc(v.note)}</div>`:''}
+<div class="acts"><button type="button" data-load="${esc(v.id)}">In Rechner laden</button><button type="button" class="warn" data-del="${esc(v.id)}">Löschen</button></div></div></div>`}).join('')}).join('');
+}
+$('pfilter').addEventListener('change',renderList);
+$('hlist').addEventListener('click',async e=>{
+ const t=e.target.closest('button,img');if(!t)return;
+ if(t.dataset.big){const v=items.find(x=>x.id===t.dataset.big);if(v){$('bigimg').src=v.photo;$('bigph').classList.add('on')}return}
+ if(t.dataset.load){const v=items.find(x=>x.id===t.dataset.load);if(!v)return;
+  if(num(v.needle)>0)$('n0').value=v.needle;if(v.sts>0)$('m0').value=f(v.sts,1);
+  if(v.yarn)$('yarn').value=v.yarn;if(v.fib)$('fib').value=v.fib;if(v.mat0)$('mat0').value=v.mat0;
+  draw();document.querySelector('.res').scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(t.dataset.del){if(t.dataset.sure){await del(t.dataset.del)}else{t.dataset.sure='1';t.textContent='Wirklich löschen?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Löschen'}},4000)}}
+});
+$('bigph').addEventListener('click',()=>$('bigph').classList.remove('on'));
+$('exp').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify({app:'maschenprobe',v:1,items},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`maschenproben-${new Date().toLocaleDateString('sv-SE')}.json`;document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+});
+$('imp').addEventListener('change',async e=>{
+ const fl=e.target.files&&e.target.files[0];if(!fl)return;
+ try{const d=JSON.parse(await fl.text());const L=Array.isArray(d.items)?d.items:[];let n=0;
+  for(const v of L){if(v&&v.id&&v.date){await put({...v,project:String(v.project||'Ohne Projekt')});n++}}
+  alertMsg(`${n} ${n===1?'Probe':'Proben'} aus der Sicherung geladen.`)}catch(err){alertMsg('Die Datei ist keine gültige Sicherung.')}
+ e.target.value='';
+});
 draw();
 }
 </script>
