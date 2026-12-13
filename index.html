@@ -71,6 +71,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 
 <div class="f"><label for="yarn">Garndicke <span class="hint">steht meist auf der Banderole</span></label>
 <select id="yarn"></select></div>
+<div class="f"><label for="fib">Faser <span class="hint">woraus ist dein Garn?</span></label>
+<select id="fib"></select></div>
 <div class="mat">
 <div><label for="mat0">Material bei der Probe</label><select id="mat0"></select></div>
 <div><label for="mat1">Material fürs Projekt</label><select id="mat1"></select></div>
@@ -119,6 +121,43 @@ h2{font-size:22px}
 .leg span::before{content:"";display:inline-block;width:18px;height:10px;border-radius:6px;margin-inline-end:6px;background:var(--sage)}
 .leg span.t::before{width:3px;height:14px;vertical-align:-2px;background:var(--ink)}
 </style>
+<style>
+.photo{margin-top:16px}
+.photo .sub{margin:4px 0 14px;color:var(--mute);font-size:15px}
+.pick{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;background:var(--green);color:light-dark(#fbfcf8,#14201a);font-weight:800;cursor:pointer;padding:0 16px}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.pick:focus-within{outline:3px solid var(--sage);outline-offset:2px}
+.stepmsg{font-weight:800;margin:14px 0 8px}
+.cv{border-radius:14px;overflow:hidden;background:var(--bg);touch-action:manipulation}
+.cv canvas{display:block;width:100%;height:auto;cursor:crosshair}
+.row2{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;font-size:15px}
+.row2 input{width:80px;height:44px;font-size:18px}
+.pres{margin-top:14px;background:var(--soft);border-radius:16px;padding:14px 16px}
+.pres .big2{font-weight:900;font-size:28px;line-height:1.1;color:var(--green)}
+.pres p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{min-height:44px;border:0;border-radius:12px;padding:0 14px;font:800 15px Nunito,sans-serif;cursor:pointer;background:var(--card);color:var(--ink)}
+.acts button.go{background:var(--green);color:light-dark(#fbfcf8,#14201a)}
+.adj{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mute)}
+.adj button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--green);font:800 22px Nunito,sans-serif;cursor:pointer}
+</style>
+<section class="card photo" aria-labelledby="ph">
+<h2 id="ph">Maschen per Foto zählen</h2>
+<p class="sub">Leg ein Maßband oder Lineal auf deine Probe und fotografiere sie gerade von oben, bei gutem Licht und möglichst nah.</p>
+<label class="pick">Foto aufnehmen oder auswählen<input type="file" id="file" accept="image/*"></label>
+<div id="stage" hidden>
+<p class="stepmsg" id="stepmsg"></p>
+<div class="cv"><canvas id="cv"></canvas></div>
+<div class="row2"><label for="dist">Abstand deiner zwei Punkte am Maßband:</label><input id="dist" inputmode="decimal" value="10"> cm</div>
+<div class="pres" id="pres" hidden>
+<div class="big2" id="pres1"></div>
+<p id="pres2"></p>
+<div class="adj"><button type="button" id="pminus" aria-label="weniger Maschen">−</button><span>Passen die Linien nicht zu den Maschen? Korrigiere hier, bis eine Linie pro Masche liegt.</span><button type="button" id="pplus" aria-label="mehr Maschen">+</button></div>
+<div class="acts"><button type="button" class="go" id="take">In den Rechner übernehmen</button><button type="button" id="again">Neu antippen</button></div>
+</div>
+</div>
+</section>
+
 <section class="card sizes">
 <h2>Nadeln zum Ausprobieren</h2>
 <p>So viele Maschen bekommst du ungefähr auf 10 cm.</p>
@@ -156,11 +195,26 @@ const f=(x,d=1)=>x.toLocaleString('de-DE',{maximumFractionDigits:d});
 const num=v=>parseFloat(String(v).replace(',','.'));
 const near=x=>S.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
 const idx=x=>S.indexOf(near(x));
+const FIB=[
+ {id:'?',name:'Weiß ich nicht / Mischung'},
+ {id:'schur',name:'Schurwolle',t:'Schurwolle ist elastisch und verzeiht viel. Wasche oder dämpfe die Probe trotzdem, bevor du zählst.'},
+ {id:'merino',name:'Merino',t:'Merino entspannt sich beim Waschen oft etwas und wird ein wenig breiter. Zähle nach dem Waschen nach.'},
+ {id:'alpaka',name:'Alpaka',t:'Alpaka ist schwer und kaum elastisch. Teile wachsen beim Tragen, vor allem in der Länge. Wasche die Probe, lass sie hängend trocknen und überlege eher eine halbe Nadel kleiner.'},
+ {id:'blow',name:'Blowgarn (Luftgarn)',t:'Blowgarn ist ein luftiger Schlauch mit Füllung. Die Maschen ziehen sich leicht auseinander, also messe die Probe ganz entspannt, ohne zu dehnen. Oft wirkt das Gestrick mit einer etwas größeren Nadel schöner.'},
+ {id:'mohair',name:'Mohair',t:'Mohair ist flauschig, die Maschen sind schwer zu sehen. Halte die Probe zum Zählen gegen das Licht. Mohair wird gern locker gestrickt.'},
+ {id:'kasch',name:'Kaschmir',t:'Kaschmir verhält sich ähnlich wie Merino: weich, entspannt sich beim Waschen leicht. Nach dem Waschen nachzählen.'},
+ {id:'bw',name:'Baumwolle',t:'Baumwolle ist kaum elastisch und wird nach dem Waschen oft breiter und länger. Wasche die Probe unbedingt. Viele stricken Baumwolle eine halbe Nadel kleiner, damit das Maschenbild gleichmäßig wird.'},
+ {id:'leinen',name:'Leinen / Hanf',t:'Leinen ist anfangs steif und wird nach dem Waschen weicher und länger. Die Probe vor dem Zählen waschen.'},
+ {id:'seide',name:'Seide',t:'Seide ist glatt und schwer, das Gestrick fällt und wächst in der Länge. Auf glatten Metallnadeln rutscht sie leicht.'},
+ {id:'socke',name:'Sockengarn (Wolle/Polyamid)',t:'Sockengarn ist stabil. Für Socken lieber etwas fester stricken, dann halten sie länger.'},
+ {id:'acryl',name:'Polyacryl / Kunstfaser',t:'Kunstfasern verändern sich beim Waschen kaum. Nicht heiß dämpfen, sonst erschlafft das Gestrick dauerhaft.'}
+];
+$('fib').innerHTML=FIB.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');
 const MAT=[{id:'holz',name:'Holz/Bambus',g:1},{id:'kunst',name:'Kunststoff',g:.5},{id:'metall',name:'Metall',g:0}];
 ['mat0','mat1'].forEach(k=>$(k).innerHTML=MAT.map(m=>`<option value="${m.id}">${m.name}</option>`).join(''));
 $('yarn').innerHTML=Y.map(y=>`<option value="${y.id}">${y.name}${y.m?` · ${y.m[0]}–${y.m[1]} M`:''}</option>`).join('');
 
-const ids=['n0','m0','mt','yarn','mat0','mat1'];
+const ids=['n0','m0','mt','yarn','mat0','mat1','fib'];
 $('yarn').value='wor';$('mat0').value='metall';$('mat1').value='metall';
 try{const s=JSON.parse(localStorage.getItem('maschenrechner')||'null');if(s)ids.forEach(k=>{if(s[k]!=null)$(k).value=s[k]})}catch(e){}
 if(!$('yarn').value)$('yarn').value='wor';
@@ -185,6 +239,8 @@ function draw(){
  $('range').textContent=same?'Du kannst mit deiner Nadel weiterstricken.':(rl===rh?`Rechnerisch ${f(lo,1)} bis ${f(hi,1)} mm.`:`Rechnerisch ${f(lo,1)} bis ${f(hi,1)} mm, also zwischen ${f(rl,2)} und ${f(rh,2)} mm.`);
  if(!same&&r===near(n0))msgs.push(['o','Nur ein kleiner Unterschied','Die nächste Normgröße ist deine jetzige Nadel. Versuch, etwas lockerer bzw. fester zu stricken, oder nimm eine Nadel aus einem anderen Material.']);
  if(!same&&rl!==rh)msgs.push(['i','Tipp',`Stricke zuerst mit ${f(r,2)} mm eine neue Probe. Liegst du dann noch daneben, nimm ${f(mt<m0?rh:rl,2)} mm.`]);
+ const fb=FIB.find(v=>v.id===$('fib').value);
+ if(fb&&fb.t)msgs.push(['i',fb.name,fb.t]);
  if(y.m){
   if(mt<y.m[0]-1)msgs.push(['w','Sehr locker für diese Wolle',`Für ${y.name} sind ${y.m[0]}–${y.m[1]} Maschen üblich. Mit ${f(mt)} Maschen wird das Gestrick luftig und weich. Ein dickeres Garn passt eventuell besser.`]);
   else if(mt>y.m[1]+1)msgs.push(['w','Sehr fest für diese Wolle',`Für ${y.name} sind ${y.m[0]}–${y.m[1]} Maschen üblich. Mit ${f(mt)} Maschen wird das Gestrick dicht und steif. Ein dünneres Garn passt eventuell besser.`]);
@@ -216,6 +272,82 @@ document.querySelectorAll('.step button').forEach(btn=>btn.addEventListener('cli
  } else el.value=f(Math.max(1,(isNaN(v)?10:Math.round(v))+d),0);
  draw();
 }));
+// ---------- Foto-Zählung ----------
+const cv=$('cv'),cx=cv.getContext('2d');let img=null,taps=[],res=null;
+const msgs1=['1. Tippe auf die 0 am Maßband.','2. Tippe auf die 10 am Maßband (oder einen anderen Strich, dann unten den Abstand anpassen).','3. Tippe mitten auf die Maschen, neben dem Maßband.'];
+$('file').addEventListener('change',e=>{
+ const fl=e.target.files&&e.target.files[0];if(!fl)return;
+ const url=URL.createObjectURL(fl);const im=new Image();
+ im.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(im.width,im.height));
+  const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  img=c;cv.width=c.width;cv.height=c.height;taps=[];res=null;$('stage').hidden=false;$('pres').hidden=true;paint();URL.revokeObjectURL(url)};
+ im.onerror=()=>{$('stage').hidden=false;$('stepmsg').textContent='Das Foto ließ sich nicht öffnen. Versuch es mit einem JPG oder PNG.'};
+ im.src=url;
+});
+cv.addEventListener('pointerdown',e=>{
+ if(!img||taps.length>=3)return;
+ const r=cv.getBoundingClientRect();taps.push({x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height});
+ if(taps.length===3)analyze();paint();
+});
+$('again').addEventListener('click',()=>{taps=[];res=null;$('pres').hidden=true;paint()});
+$('dist').addEventListener('input',()=>{if(taps.length===3){analyze();paint()}});
+function paint(){
+ if(!img)return;cx.setTransform(1,0,0,1,0,0);cx.drawImage(img,0,0);
+ const u=cv.width/600;$('stepmsg').textContent=taps.length<3?msgs1[taps.length]:'Fertig gezählt. Prüfe die Linien im Kasten.';
+ taps.forEach((t,i)=>{cx.beginPath();cx.arc(t.x,t.y,9*u,0,7);cx.fillStyle=i<2?'#e07b35':'#3e6a51';cx.fill();cx.lineWidth=3*u;cx.strokeStyle='#fff';cx.stroke()});
+ if(taps.length>=2){cx.beginPath();cx.moveTo(taps[0].x,taps[0].y);cx.lineTo(taps[1].x,taps[1].y);cx.strokeStyle='#e07b35';cx.lineWidth=3*u;cx.stroke()}
+ if(res){const {c,ang,side,pW,pH}=res;cx.save();cx.translate(c.x,c.y);cx.rotate(ang);
+  cx.lineWidth=3*u;cx.strokeStyle='#fff';cx.strokeRect(-side/2,-side/2,side,side);
+  cx.lineWidth=2*u;cx.strokeStyle='rgba(224,123,53,.95)';
+  for(let x=-side/2+pW/2;x<side/2;x+=pW){cx.beginPath();cx.moveTo(x,-side/2);cx.lineTo(x,side/2);cx.stroke()}
+  cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=1.5*u;
+  for(let y=-side/2+pH/2;y<side/2;y+=pH){cx.beginPath();cx.moveTo(-side/2,y);cx.lineTo(side/2,y);cx.stroke()}
+  cx.restore()}
+}
+function period(G,N,horiz,lo,hi,half){
+ const sc=new Float64Array(hi+2);let e=0;for(let i=0;i<N*N;i++)e+=G[i]*G[i];
+ for(let L=Math.max(2,lo-1);L<=hi+1;L++){let s=0;
+  if(horiz){for(let y=0;y<N;y++){const o=y*N;for(let x=0;x<N-L;x++)s+=G[o+x]*G[o+x+L]}}
+  else{for(let y=0;y<N-L;y++){const o=y*N,o2=(y+L)*N;for(let x=0;x<N;x++)s+=G[o+x]*G[o2+x]}}
+  sc[L]=s/((N-L)*N)/(e/(N*N))}
+ let best=-1,bv=-9;for(let L=lo;L<=hi;L++){if(sc[L]>sc[L-1]&&sc[L]>=sc[L+1]&&sc[L]>bv){bv=sc[L];best=L}}
+ if(best<0)return null;
+ if(half){const h=Math.round(best/2);let hb=-1,hv=-9;for(let L=Math.max(lo,h-2);L<=h+2;L++){if(sc[L]>sc[L-1]&&sc[L]>=sc[L+1]&&sc[L]>hv){hv=sc[L];hb=L}}if(hb>0&&hv>=.5*bv){best=hb;bv=hv}}
+ const a=sc[best-1],b=sc[best],c=sc[best+1],d=a-2*b+c;const off=d?0.5*(a-c)/d:0;
+ return {p:best+Math.max(-.5,Math.min(.5,off)),q:bv};
+}
+function analyze(){
+ const [a,b,c]=taps,cm=num($('dist').value);if(!(cm>0))return;
+ const span=Math.hypot(b.x-a.x,b.y-a.y);if(span<20){$('stepmsg').textContent='Die zwei Punkte liegen zu nah beieinander. Tippe auf „Neu antippen“.';return}
+ const pxcm=span/cm,ang=Math.atan2(b.y-a.y,b.x-a.x),sideCm=5,side=sideCm*pxcm;
+ const N=320,k=N/side,o=document.createElement('canvas');o.width=o.height=N;const g=o.getContext('2d');
+ g.translate(N/2,N/2);g.scale(k,k);g.rotate(-ang);g.translate(-c.x,-c.y);g.drawImage(img,0,0);
+ const D=g.getImageData(0,0,N,N).data,G=new Float64Array(N*N);
+ for(let i=0;i<N*N;i++)G[i]=.3*D[i*4]+.59*D[i*4+1]+.11*D[i*4+2];
+ // Hochpass: Box-Unschärfe abziehen
+ const r=Math.round(N/22),I=new Float64Array((N+1)*(N+1));
+ for(let y=0;y<N;y++){let s=0;for(let x=0;x<N;x++){s+=G[y*N+x];I[(y+1)*(N+1)+x+1]=I[y*(N+1)+x+1]+s}}
+ const H=new Float64Array(N*N);let m=0;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const x0=Math.max(0,x-r),x1=Math.min(N,x+r+1),y0=Math.max(0,y-r),y1=Math.min(N,y+r+1);
+  const s=I[y1*(N+1)+x1]-I[y0*(N+1)+x1]-I[y1*(N+1)+x0]+I[y0*(N+1)+x0];H[y*N+x]=G[y*N+x]-s/((x1-x0)*(y1-y0));m+=Math.abs(H[y*N+x])}
+ const pxR=N/sideCm; // Pixel pro cm im Ausschnitt
+ const ph=period(H,N,true,Math.floor(pxR*10/45),Math.min(N/2,Math.ceil(pxR*10/6)));
+ const pv=period(H,N,false,Math.floor(pxR*10/65),Math.min(N/2,Math.ceil(pxR*10/8)),true);
+ if(!ph||m/(N*N)<1){res=null;$('pres').hidden=false;$('pres1').textContent='Keine Maschen erkannt';$('pres2').textContent='Versuch ein schärferes Foto, näher dran und mit mehr Licht, oder tippe genau auf die Maschen.';$('pminus').parentNode.hidden=true;$('take').hidden=true;return}
+ const sts=10*pxR/ph.p,rows=pv?10*pxR/pv.p:null;
+ res={c,ang,side,pxcm,sts,rows,pW:ph.p/k,pH:pv?pv.p/k:side*2,q:ph.q};
+ showRes();
+}
+function showRes(){
+ $('pres').hidden=false;$('pminus').parentNode.hidden=false;$('take').hidden=false;
+ res.pW=res.pxcm*10/res.sts;
+ $('pres1').textContent=`Etwa ${f(res.sts,1)} Maschen${res.rows?` und ${f(res.rows,0)} Reihen`:''} auf 10 cm`;
+ $('pres2').textContent=(res.q<.15?'Unsicher: Das Muster war schwer zu erkennen. ':'')+'Die orangen Linien zeigen den Abstand einer Masche. Liegen sie im Kasten ungefähr eine pro Maschenreihe nebeneinander, stimmt die Zählung.';
+ paint();
+}
+$('pminus').addEventListener('click',()=>{if(res){res.sts=Math.max(4,Math.round((res.sts-.5)*2)/2);showRes()}});
+$('pplus').addEventListener('click',()=>{if(res){res.sts=Math.round((res.sts+.5)*2)/2;showRes()}});
+$('take').addEventListener('click',()=>{if(!res)return;$('m0').value=f(Math.round(res.sts*2)/2,1);draw();document.querySelector('.res').scrollIntoView({behavior:'smooth',block:'center'})});
 draw();
 }
 </script>
